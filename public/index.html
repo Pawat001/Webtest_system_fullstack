@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบประเมินผลและบันทึกประวัติการใช้งาน (Evaluation & Audit Log System)</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Prompt -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <link rel="stylesheet" href="css/custom.css" />
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
+
+  <!-- Loading Overlay -->
+  <div id="loading-overlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center hidden">
+    <div class="bg-white p-6 rounded-2xl shadow-xl flex flex-col items-center gap-3">
+      <div class="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+      <p id="loading-text" class="text-sm font-medium text-slate-600">กำลังเชื่อมต่อระบบ...</p>
+    </div>
+  </div>
+
+  <!-- ==================== LOGIN SCREEN ==================== -->
+  <section id="login-screen" class="rmutp-login-bg flex-1 flex items-center justify-center p-4">
+    <img class="rmutp-watermark left" src="images/rmutp-logo.png" alt="" aria-hidden="true" />
+    <img class="rmutp-watermark right" src="images/rmutp-logo.png" alt="" aria-hidden="true" />
+    <div class="max-w-md w-full bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden">
+      <div class="bg-gradient-to-r from-violet-800 to-purple-700 p-7 text-white text-center">
+        <div class="w-14 h-14 bg-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-inner">
+          <i data-lucide="clipboard-check" class="w-8 h-8 text-white"></i>
+        </div>
+        <h1 class="text-2xl font-bold tracking-tight">ระบบประเมินผล & Audit Log</h1>
+        <p class="text-violet-100 text-[11px] mt-1.5 font-medium tracking-wide">มหาวิทยาลัยเทคโนโลยีราชมงคลพระนคร • RMUTP</p>
+        <p class="text-violet-100/90 text-xs mt-1">ระบบสิทธิ์ 2 ระดับ • แจ้งเตือนอนุมัติ • ออกรายงานเอกสาร</p>
+      </div>
+
+      <div class="p-7 space-y-5">
+        <!-- Role Selector Tabs -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">เลือกระดับสิทธิ์เข้าใช้งาน</label>
+          <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
+            <button type="button" data-login-role="user" class="login-role-btn role-btn-active py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="user" class="w-4 h-4"></i>
+              ผู้ใช้งาน (User)
+            </button>
+            <button type="button" data-login-role="admin" class="login-role-btn py-2 px-3 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-800 flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="shield-alert" class="w-4 h-4"></i>
+              ผู้ดูแลระบบ (Admin)
+            </button>
+          </div>
+        </div>
+
+        <!-- Login Form -->
+        <form id="custom-login-form" class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">อีเมล <span class="text-red-500">*</span></label>
+            <div class="relative">
+              <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
+              <input type="email" id="login-email" required autocomplete="username" placeholder="name@example.com" class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">รหัสผ่าน <span class="text-red-500">*</span></label>
+            <div class="relative">
+              <i data-lucide="key-round" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
+              <input type="password" id="login-password" required autocomplete="current-password" placeholder="กรอกรหัสผ่าน" class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-violet-500 focus:border-violet-500 outline-none transition" />
+            </div>
+          </div>
+
+          <button type="submit" id="btn-login-submit" class="w-full bg-violet-700 hover:bg-violet-800 text-white font-semibold py-3 px-4 rounded-xl shadow-md shadow-violet-600/20 transition-all flex items-center justify-center gap-2 active:scale-[0.99]">
+            <i data-lucide="log-in" class="w-4 h-4"></i>
+            เข้าสู่ระบบ (ผู้ใช้งานทั่วไป)
+          </button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== MAIN APP SHELL ==================== -->
+  <div id="app-shell" class="hidden flex-1 flex flex-col">
+    <!-- Top Navbar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 bg-violet-700 rounded-xl flex items-center justify-center text-white shadow-sm">
+            <i data-lucide="clipboard-check" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <h1 class="font-bold text-slate-800 text-base sm:text-lg leading-tight">ระบบประเมินผล & Audit Log</h1>
+            <p class="text-xs text-slate-500 hidden sm:block">Evaluation, Approval Workflow & Document Reporting</p>
+          </div>
+        </div>
+
+        <!-- Notification Bell (Admin), Role Badge, Profile & Logout -->
+        <div class="flex items-center gap-2.5">
+          <!-- Admin Pending Approval Notification Bell -->
+          <button id="btn-admin-bell" type="button" title="รายการคำขอเพิ่มหัวข้อรออนุมัติ" class="hidden relative p-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 transition">
+            <i data-lucide="bell-ring" class="w-4 h-4"></i>
+            <span id="bell-pending-badge" class="hidden -top-1.5 -right-1.5 absolute bg-red-600 text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full shadow">0</span>
+          </button>
+
+          <span id="nav-role-badge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+            User
+          </span>
+
+          <button id="btn-edit-profile" title="แก้ไขข้อมูลโปรไฟล์" class="flex items-center gap-2.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-full transition">
+            <img id="nav-user-avatar" src="https://ui-avatars.com/api/?name=User&background=2563eb&color=fff" alt="Avatar" class="w-7 h-7 rounded-full object-cover" />
+            <div class="text-left hidden md:block">
+              <p id="nav-user-name" class="text-xs font-semibold text-slate-800 leading-none">ผู้ใช้งาน</p>
+              <p id="nav-user-dept" class="text-[11px] text-slate-500 leading-tight mt-0.5">ไม่ระบุแผนก</p>
+            </div>
+            <i data-lucide="edit-3" class="w-3.5 h-3.5 text-slate-400"></i>
+          </button>
+
+          <button id="btn-logout" class="flex items-center gap-1.5 text-sm font-medium text-red-600 hover:bg-red-50 px-3 py-2 rounded-xl transition" title="ออกจากระบบ">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">ออกจากระบบ</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex gap-6 overflow-x-auto">
+        <button data-tab="evaluate" class="nav-tab tab-active py-3 text-sm flex items-center gap-2 whitespace-nowrap transition">
+          <i data-lucide="check-square" class="w-4 h-4"></i>
+          แบบฟอร์มประเมิน
+        </button>
+        <button data-tab="summary" class="nav-tab py-3 text-sm text-slate-500 hover:text-slate-800 flex items-center gap-2 whitespace-nowrap transition">
+          <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+          สรุปผลการประเมิน & ออกเอกสาร
+        </button>
+        <button data-tab="logs" class="nav-tab py-3 text-sm text-slate-500 hover:text-slate-800 flex items-center gap-2 whitespace-nowrap transition">
+          <i data-lucide="history" class="w-4 h-4"></i>
+          ประวัติการใช้งาน (Logs)
+          <span id="log-badge" class="bg-slate-200 text-slate-700 text-xs px-2 py-0.5 rounded-full font-semibold">0</span>
+        </button>
+        <!-- Admin Only Tab -->
+        <button id="nav-tab-admin" data-tab="admin" class="nav-tab hidden py-3 text-sm text-purple-600 hover:text-purple-800 flex items-center gap-2 whitespace-nowrap transition">
+          <i data-lucide="settings-2" class="w-4 h-4"></i>
+          จัดการระบบ & อนุมัติคำขอ (Admin)
+          <span id="admin-tab-pending-badge" class="hidden bg-red-600 text-white text-xs px-2 py-0.5 rounded-full font-bold">0</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Admin Pending Approval Alert Banner -->
+    <div id="admin-alert-banner" class="hidden bg-amber-50 border-b border-amber-200">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2 text-amber-900 font-medium">
+          <i data-lucide="bell-ring" class="w-4 h-4 text-amber-600 shrink-0"></i>
+          <span id="admin-alert-text">มีคำขอเพิ่มหัวข้อประเมินใหม่จากผู้ใช้งานรอการอนุมัติ</span>
+        </div>
+        <button type="button" id="btn-banner-review" class="self-start sm:self-auto px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold transition">
+          ตรวจสอบและอนุมัติทันที
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+      <!-- ==================== TAB 1: EVALUATION FORM ==================== -->
+      <div id="tab-evaluate" class="tab-content space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          
+          <!-- Left Column: Bullet Topic Selection & User Request New Topic -->
+          <div class="lg:col-span-1 space-y-6">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+              <div class="flex items-center justify-between mb-3">
+                <h2 class="font-bold text-slate-800 flex items-center gap-2">
+                  <i data-lucide="list-checks" class="w-5 h-5 text-blue-600"></i>
+                  เลือกหัวข้อประเมิน
+                </h2>
+                <button id="btn-select-all-topics" type="button" class="text-xs font-medium text-blue-600 hover:underline">เลือกทั้งหมด</button>
+              </div>
+              <p id="evaluation-topic-minimum" class="text-xs text-slate-500 mb-4">เลือกหัวข้อที่คุณต้องการให้คะแนน</p>
+
+              <!-- Bullet Checkboxes Container -->
+              <div id="bullet-topics-list" class="space-y-2.5">
+                <!-- Populated dynamically via JS -->
+              </div>
+
+              <!-- User Request New Topic Box (Visible to normal User) -->
+              <div id="user-request-topic-box" class="mt-5 pt-4 border-t border-slate-100 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <label class="text-xs font-semibold text-slate-700 flex items-center gap-1">
+                    <i data-lucide="file-plus-2" class="w-3.5 h-3.5 text-blue-600"></i>
+                    เสนอขอเพิ่มหัวข้อประเมินใหม่
+                  </label>
+                  <span class="text-[11px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">ส่งให้ Admin อนุมัติ</span>
+                </div>
+                <input type="text" id="user-req-topic-label" placeholder="ระบุชื่อหัวข้อที่ต้องการเพิ่ม..." class="w-full text-xs px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none" />
+                <input type="text" id="user-req-topic-desc" placeholder="คำอธิบายเพิ่มเติม (ถ้ามี)..." class="w-full text-xs px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none" />
+                <button id="btn-submit-topic-request" type="button" class="w-full bg-slate-800 hover:bg-slate-900 text-white py-2 px-3 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5">
+                  <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                  ส่งคำขอเพิ่มหัวข้อให้ Admin อนุมัติ
+                </button>
+
+                <!-- User's Own Topic Request Status List -->
+                <div id="user-own-requests-wrapper" class="hidden pt-2 space-y-1.5">
+                  <p class="text-[11px] font-semibold text-slate-500">สถานะคำขอที่คุณส่งไป:</p>
+                  <div id="user-own-requests-list" class="space-y-1.5 max-h-40 overflow-y-auto"></div>
+                </div>
+              </div>
+
+              <!-- Admin Quick Shortcut (Visible only to Admin) -->
+              <div id="admin-topic-hint" class="hidden mt-5 pt-4 border-t border-slate-100">
+                <button type="button" id="btn-goto-admin-topics" class="w-full py-2.5 px-3 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+                  <i data-lucide="shield-check" class="w-4 h-4"></i>
+                  จัดการหัวข้อ / อนุมัติคำขอ / ล้างผลประเมิน (Admin)
+                </button>
+              </div>
+            </div>
+
+            <!-- Scoring Guide Card -->
+            <div class="bg-blue-50/70 rounded-2xl border border-blue-100 p-5">
+              <h3 id="score-guide-title" class="text-sm font-bold text-blue-900 mb-2 flex items-center gap-1.5">
+                <i data-lucide="info" class="w-4 h-4 text-blue-600"></i>
+                เกณฑ์การให้คะแนน
+              </h3>
+              <ul id="score-guide-list" class="text-xs text-blue-800 space-y-1.5">
+                <li><strong>5 คะแนน:</strong> ดีมาก / พึงพอใจสูงสุด</li>
+                <li><strong>4 คะแนน:</strong> ดี / พึงพอใจมาก</li>
+                <li><strong>3 คะแนน:</strong> ปานกลาง / พอใช้</li>
+                <li><strong>2 คะแนน:</strong> ควรปรับปรุง</li>
+                <li><strong>1 คะแนน:</strong> ต้องปรับปรุงเร่งด่วน</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Right Column: Scoring Form & Submission -->
+          <div class="lg:col-span-2">
+            <form id="evaluation-form" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-6">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
+                <div>
+                  <h2 class="text-lg font-bold text-slate-800">แบบบันทึกคะแนนรายหัวข้อ</h2>
+                  <p class="text-xs text-slate-500">ผู้ประเมิน: <span id="form-evaluator-label" class="font-semibold text-blue-600">-</span></p>
+                </div>
+                <div class="bg-slate-100 px-3 py-1.5 rounded-xl text-right">
+                  <span class="text-xs text-slate-500 block">คะแนนเฉลี่ยรอบนี้</span>
+                  <span id="live-average-score" class="text-lg font-bold text-blue-600">0.00</span>
+                  <span id="score-maximum-label" class="text-xs text-slate-400">/ 5.00</span>
+                </div>
+              </div>
+
+              <!-- Selected Topics Scoring Cards -->
+              <div id="scoring-items-container" class="space-y-4">
+                <!-- Populated dynamically via JS -->
+              </div>
+
+              <!-- Additional Comment -->
+              <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1.5">ข้อเสนอแนะ / หมายเหตุเพิ่มเติม (ถ้ามี)</label>
+                <textarea id="evaluation-comment" rows="3" placeholder="ระบุรายละเอียด ข้อเสนอแนะ หรือสิ่งที่ต้องการให้ปรับปรุง..." class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none transition"></textarea>
+              </div>
+
+              <!-- Submit Button -->
+              <div class="flex items-center justify-end gap-3 pt-2">
+                <button type="button" id="btn-reset-form" class="px-5 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">
+                  ล้างค่าคะแนนในฟอร์ม
+                </button>
+                <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-2.5 rounded-xl shadow-md shadow-blue-600/20 transition flex items-center gap-2">
+                  <i data-lucide="send" class="w-4 h-4"></i>
+                  บันทึกผลการประเมิน & เก็บ Log
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 2: SUMMARY DASHBOARD & DOCUMENT EXPORT ==================== -->
+      <div id="tab-summary" class="tab-content hidden space-y-6">
+        
+        <!-- Document Report Export Banner (Available to All Users & Admin) -->
+        <div class="bg-gradient-to-r from-slate-800 via-blue-900 to-indigo-900 text-white p-5 rounded-2xl shadow-md flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="flex items-start sm:items-center gap-3.5">
+            <div class="w-11 h-11 rounded-xl bg-white/15 backdrop-blur-sm flex items-center justify-center shrink-0">
+              <i data-lucide="file-text" class="w-6 h-6 text-blue-200"></i>
+            </div>
+            <div>
+              <h3 class="font-bold text-base">ออกรายงานสรุปผลการประเมินเป็นเอกสาร (Official Document Report)</h3>
+              <p class="text-xs text-blue-200 mt-0.5">จัดรูปแบบรายงานแบบเป็นทางการพร้อมตารางสรุปและช่องลงนาม สามารถสั่งพิมพ์/บันทึกเป็น PDF หรือดาวน์โหลดเป็นไฟล์ Word (.doc)</p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" id="btn-export-overall-pdf" class="px-4 py-2.5 rounded-xl bg-white text-slate-900 hover:bg-blue-50 text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
+              <i data-lucide="printer" class="w-4 h-4 text-blue-600"></i>
+              พิมพ์ / บันทึก PDF รายงานรวม
+            </button>
+            <button type="button" id="btn-export-overall-word" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white border border-blue-400/40 text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
+              <i data-lucide="file-down" class="w-4 h-4"></i>
+              ดาวน์โหลดไฟล์ Word (.doc)
+            </button>
+          </div>
+        </div>
+
+        <!-- Admin Toolbar on Summary Page -->
+        <div id="summary-admin-toolbar" class="hidden bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-red-50 text-red-600 flex items-center justify-center">
+              <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-slate-800">จัดการรอบข้อมูลผลการประเมิน (Admin)</h3>
+              <p class="text-xs text-slate-500">ล้างคะแนนประเมินทั้งหมดเพื่อเริ่มรอบใหม่ (ประวัติใน Audit Log ยังคงถูกเก็บไว้)</p>
+            </div>
+          </div>
+          <button type="button" id="btn-open-reset-eval-modal" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold flex items-center gap-1.5 transition self-start sm:self-auto">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+            ล้างผลการประเมินทั้งหมด
+          </button>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+              <i data-lucide="file-check-2" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <p class="text-xs text-slate-500 font-medium">จำนวนการประเมินทั้งหมด</p>
+              <h3 id="stat-total-submissions" class="text-2xl font-bold text-slate-800">0</h3>
+            </div>
+          </div>
+
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center">
+              <i data-lucide="star" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <p class="text-xs text-slate-500 font-medium">คะแนนเฉลี่ยรวมทุกหัวข้อ</p>
+              <h3 id="stat-overall-avg" class="text-2xl font-bold text-slate-800">0.00</h3>
+            </div>
+          </div>
+
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <i data-lucide="users" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <p class="text-xs text-slate-500 font-medium">จำนวนผู้เข้าร่วมประเมิน</p>
+              <h3 id="stat-unique-users" class="text-2xl font-bold text-slate-800">0</h3>
+            </div>
+          </div>
+
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
+              <i data-lucide="award" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <p class="text-xs text-slate-500 font-medium">หัวข้อที่ได้คะแนนสูงสุด</p>
+              <h3 id="stat-top-topic" class="text-sm font-bold text-slate-800 line-clamp-1">-</h3>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+            <h3 class="font-bold text-slate-800 mb-1">กราฟเปรียบเทียบคะแนนเฉลี่ยรายหัวข้อ</h3>
+            <p class="text-xs text-slate-500 mb-4">แสดงค่าเฉลี่ยคะแนนแยกตามหมวดหมู่ที่ถูกประเมิน</p>
+            <div class="h-72">
+              <canvas id="topicBarChart"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+            <h3 class="font-bold text-slate-800 mb-1">สัดส่วนระดับคะแนน</h3>
+            <p class="text-xs text-slate-500 mb-4">การกระจายตัวของคะแนน 1 - 5 ดาวทั้งหมด</p>
+            <div class="h-72 flex items-center justify-center">
+              <canvas id="scoreDoughnutChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Summary Breakdown Table -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+            <div>
+              <h3 class="font-bold text-slate-800">ตารางสรุปผลคะแนนแยกตามหัวข้อ</h3>
+              <p class="text-xs text-slate-500">คำนวณจากข้อมูลการประเมินทั้งหมดในระบบ</p>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                  <th class="py-3.5 px-5 font-semibold">หัวข้อการประเมิน</th>
+                  <th class="py-3.5 px-5 font-semibold text-center">จำนวนครั้งที่ถูกประเมิน</th>
+                  <th class="py-3.5 px-5 font-semibold text-center">คะแนนเฉลี่ย</th>
+                  <th class="py-3.5 px-5 font-semibold">ระดับคุณภาพ</th>
+                </tr>
+              </thead>
+              <tbody id="summary-table-body" class="divide-y divide-slate-100 text-sm">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Individual Evaluation Submissions List with Per-Item Document Export -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-slate-800">รายการผลการประเมินรายครั้ง (ออกเอกสารสรุปรายบุคคล)</h3>
+              <p class="text-xs text-slate-500">สามารถสั่งพิมพ์ PDF หรือดาวน์โหลดเอกสาร Word (.doc) ของการประเมินแต่ละครั้งได้</p>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                  <th class="py-3.5 px-4 font-semibold">วัน-เวลาที่ประเมิน</th>
+                  <th class="py-3.5 px-4 font-semibold">ผู้ประเมิน</th>
+                  <th class="py-3.5 px-4 font-semibold">แผนก/ตำแหน่ง</th>
+                  <th class="py-3.5 px-4 font-semibold text-center">คะแนนเฉลี่ย</th>
+                  <th class="py-3.5 px-4 font-semibold">ข้อเสนอแนะ</th>
+                  <th class="py-3.5 px-4 font-semibold text-right">ออกเอกสารสรุป</th>
+                </tr>
+              </thead>
+              <tbody id="individual-evaluations-body" class="divide-y divide-slate-100 text-sm">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 3: AUDIT LOGS ==================== -->
+      <div id="tab-logs" class="tab-content hidden space-y-6">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                <i data-lucide="shield-check" class="w-5 h-5 text-blue-600"></i>
+                ประวัติการเข้าใช้งานและบันทึกการกรอกข้อมูล (System & Evaluation Logs)
+              </h3>
+              <p class="text-xs text-slate-500 mt-0.5">บันทึกอัตโนมัติทุกกิจกรรม รวมถึงการขอเพิ่มหัวข้อ การอนุมัติ การออกเอกสาร และการล้างผลประเมิน</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="relative">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+                <input type="text" id="log-search-input" placeholder="ค้นหาชื่อ, แผนก, กิจกรรม..." class="pl-9 pr-3 py-1.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none" />
+              </div>
+              <select id="log-filter-type" class="text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="ALL">ทุกกิจกรรม (All Logs)</option>
+                <option value="SUBMIT_EVALUATION">ส่งแบบประเมินเท่านั้น</option>
+                <option value="EXPORT_DOCUMENT_REPORT">ออกรายงานเอกสาร (PDF/Word)</option>
+                <option value="USER_REQUEST_TOPIC">คำขอเพิ่มหัวข้อจาก User</option>
+                <option value="ADMIN">จัดการเนื้อหา / อนุมัติ / ล้างผล (Admin)</option>
+                <option value="LOGIN">เข้าสู่ระบบ (Log in)</option>
+              </select>
+              <button id="btn-export-csv" class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium px-3.5 py-1.5 rounded-xl flex items-center gap-1.5 transition shadow-sm">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                Export CSV
+              </button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                  <th class="py-3.5 px-4 font-semibold">วัน-เวลา (Timestamp)</th>
+                  <th class="py-3.5 px-4 font-semibold">ผู้ใช้งาน (User)</th>
+                  <th class="py-3.5 px-4 font-semibold">ระดับสิทธิ์</th>
+                  <th class="py-3.5 px-4 font-semibold">แผนก/ตำแหน่ง</th>
+                  <th class="py-3.5 px-4 font-semibold">กิจกรรม (Action)</th>
+                  <th class="py-3.5 px-4 font-semibold">รายละเอียด</th>
+                  <th class="py-3.5 px-4 font-semibold text-center">ดูข้อมูล</th>
+                </tr>
+              </thead>
+              <tbody id="logs-table-body" class="divide-y divide-slate-100 text-sm">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 4: ADMIN MANAGEMENT & APPROVAL ==================== -->
+      <div id="tab-admin" class="tab-content hidden space-y-6">
+        <!-- Section A: Topic Approval Queue -->
+        <div class="bg-white rounded-2xl border border-amber-200 shadow-sm overflow-hidden">
+          <div class="p-5 border-b border-amber-100 bg-amber-50/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
+                <i data-lucide="bell-ring" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="font-bold text-slate-800">คำขอเพิ่มหัวข้อประเมินจากผู้ใช้งาน (Approval Queue)</h3>
+                <p class="text-xs text-slate-600">ตรวจสอบและกดอนุมัติเพื่อให้หัวข้อแสดงในแบบฟอร์มประเมินจริง</p>
+              </div>
+            </div>
+            <span id="admin-pending-summary" class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200 self-start sm:self-auto">
+              รออนุมัติ 0 รายการ
+            </span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                  <th class="py-3 px-4 font-semibold">วัน-เวลาที่เสนอ</th>
+                  <th class="py-3 px-4 font-semibold">ผู้เสนอขอ (User)</th>
+                  <th class="py-3 px-4 font-semibold">หัวข้อที่เสนอและคำอธิบาย</th>
+                  <th class="py-3 px-4 font-semibold text-center">สถานะ</th>
+                  <th class="py-3 px-4 font-semibold text-right">การอนุมัติ</th>
+                </tr>
+              </thead>
+              <tbody id="admin-requests-table-body" class="divide-y divide-slate-100 text-sm">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Section B: User Account Management -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <form id="admin-user-form" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+            <input type="hidden" id="admin-user-uid" />
+            <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100">
+              <div class="w-9 h-9 rounded-xl bg-violet-100 text-violet-700 flex items-center justify-center">
+                <i data-lucide="user-round-cog" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 id="admin-user-form-title" class="font-bold text-slate-800 text-base">สร้างบัญชีผู้ใช้</h3>
+                <p class="text-xs text-slate-500">ข้อมูลโปรไฟล์จะถูกดึงจากบัญชีนี้เมื่อเข้าสู่ระบบ</p>
+              </div>
+            </div>
+
+            <div>
+              <label for="admin-user-email" class="block text-xs font-semibold text-slate-700 mb-1">อีเมล <span class="text-red-500">*</span></label>
+              <input type="email" id="admin-user-email" required autocomplete="off" placeholder="name@example.com" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-violet-500 outline-none" />
+            </div>
+
+            <div>
+              <label for="admin-user-fullname" class="block text-xs font-semibold text-slate-700 mb-1">ชื่อ - นามสกุล <span class="text-red-500">*</span></label>
+              <input type="text" id="admin-user-fullname" required maxlength="150" autocomplete="off" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-violet-500 outline-none" />
+            </div>
+
+            <div>
+              <label for="admin-user-department" class="block text-xs font-semibold text-slate-700 mb-1">ตำแหน่ง / แผนก / หน่วยงาน <span class="text-red-500">*</span></label>
+              <input type="text" id="admin-user-department" required maxlength="150" autocomplete="off" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-violet-500 outline-none" />
+            </div>
+
+            <div>
+              <label for="admin-user-password" class="block text-xs font-semibold text-slate-700 mb-1">รหัสผ่าน <span id="admin-user-password-required" class="text-red-500">*</span></label>
+              <input type="password" id="admin-user-password" required minlength="8" maxlength="128" autocomplete="new-password" placeholder="อย่างน้อย 8 ตัวอักษร" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-violet-500 outline-none" />
+              <p id="admin-user-password-hint" class="text-[11px] text-slate-500 mt-1">จัดเก็บเป็นรหัสผ่านแบบเข้ารหัสทางเดียว</p>
+            </div>
+
+            <div>
+              <label for="admin-user-role" class="block text-xs font-semibold text-slate-700 mb-1">ระดับสิทธิ์</label>
+              <select id="admin-user-role" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-violet-500 outline-none">
+                <option value="user">ผู้ใช้งาน (User)</option>
+                <option value="admin">ผู้ดูแลระบบ (Admin)</option>
+              </select>
+            </div>
+
+            <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+              <input type="checkbox" id="admin-user-active" checked class="w-4 h-4 text-violet-600 rounded border-slate-300" />
+              เปิดใช้งานบัญชี
+            </label>
+
+            <div class="flex gap-2">
+              <button id="admin-user-submit" type="submit" class="flex-1 py-2.5 px-4 rounded-xl bg-violet-700 hover:bg-violet-800 text-white text-sm font-semibold transition">
+                สร้างบัญชี
+              </button>
+              <button id="admin-user-cancel" type="button" class="hidden py-2.5 px-4 rounded-xl text-slate-600 hover:bg-slate-100 text-sm font-semibold transition">
+                ยกเลิก
+              </button>
+            </div>
+          </form>
+
+          <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-5 border-b border-slate-100 flex items-center justify-between gap-3">
+              <div>
+                <h3 class="font-bold text-slate-800">บัญชีผู้ใช้ในระบบ</h3>
+                <p class="text-xs text-slate-500">เพิ่ม แก้ไข ปิดใช้งาน และกำหนดสิทธิ์บัญชี</p>
+              </div>
+              <span id="admin-users-count" class="bg-violet-50 text-violet-700 text-xs font-semibold px-3 py-1 rounded-full border border-violet-200">0 บัญชี</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                    <th class="py-3 px-4 font-semibold">ผู้ใช้</th>
+                    <th class="py-3 px-4 font-semibold">อีเมล</th>
+                    <th class="py-3 px-4 font-semibold">สิทธิ์ / สถานะ</th>
+                    <th class="py-3 px-4 font-semibold text-right">จัดการ</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-users-table-body" class="divide-y divide-slate-100 text-sm">
+                  <tr><td colspan="4" class="py-8 text-center text-slate-400">กำลังโหลดบัญชีผู้ใช้...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section C: Manage Topics & Reset Evaluations -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Left: Add New Topic Directly + Reset Evaluations Card -->
+          <div class="lg:col-span-1 space-y-6">
+            <form id="admin-add-topic-form" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+              <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100">
+                <div class="w-9 h-9 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center">
+                  <i data-lucide="plus-circle" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h3 class="font-bold text-slate-800 text-base">เพิ่มหัวข้อประเมินโดยตรง</h3>
+                  <p class="text-xs text-slate-500">แสดงในแบบฟอร์มทันทีโดยไม่ต้องรออนุมัติ</p>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อหัวข้อประเมิน <span class="text-red-500">*</span></label>
+                <input type="text" id="admin-topic-label" required placeholder="เช่น ด้านความสะอาดและความปลอดภัย" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-purple-500 outline-none" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">คำอธิบายรายละเอียด</label>
+                <textarea id="admin-topic-desc" rows="2" placeholder="ระบุคำอธิบายเพิ่มเติมสำหรับผู้ประเมิน..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-purple-500 outline-none"></textarea>
+              </div>
+
+              <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+                <input type="checkbox" id="admin-topic-selected" checked class="w-4 h-4 text-purple-600 rounded border-slate-300" />
+                ติ๊กเลือกหัวข้อนี้เป็นค่าเริ่มต้นในหน้าแบบฟอร์ม
+              </label>
+
+              <button type="submit" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-semibold py-2.5 px-4 rounded-xl shadow-md shadow-purple-600/20 transition flex items-center justify-center gap-2">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                เพิ่มหัวข้อประเมิน
+              </button>
+            </form>
+
+            <!-- Danger Zone: Reset All Evaluations -->
+            <div class="bg-red-50/60 rounded-2xl border border-red-200 p-5 space-y-3">
+              <div class="flex items-center gap-2 text-red-800">
+                <i data-lucide="alert-triangle" class="w-5 h-5 text-red-600"></i>
+                <h3 class="font-bold text-sm">ล้างข้อมูลผลการประเมิน (Reset)</h3>
+              </div>
+              <p class="text-xs text-red-700 leading-relaxed">
+                ใช้สำหรับล้างคะแนนประเมินทั้งหมดเมื่อจบปีงบประมาณหรือจบรอบการประเมิน โดยระบบจะบันทึกประวัติการล้างข้อมูลลงใน Audit Log ไว้ตรวจสอบย้อนหลัง
+              </p>
+              <button type="button" id="btn-admin-tab-reset-eval" class="w-full py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition shadow-sm">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                ล้างผลการประเมินทั้งหมด (<span id="admin-eval-count-label">0</span> รายการ)
+              </button>
+            </div>
+          </div>
+
+          <!-- Right: Manage Existing Topics Table -->
+          <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <h3 class="font-bold text-slate-800">รายการหัวข้อประเมินที่ใช้งานอยู่</h3>
+                <p class="text-xs text-slate-500">ผู้ดูแลระบบสามารถแก้ไขข้อความหรือลบหัวข้อที่ไม่ต้องการได้</p>
+              </div>
+              <span id="admin-topics-count" class="bg-purple-50 text-purple-700 text-xs font-semibold px-3 py-1 rounded-full border border-purple-200">0 หัวข้อ</span>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                    <th class="py-3 px-4 font-semibold w-12 text-center">#</th>
+                    <th class="py-3 px-4 font-semibold">หัวข้อและคำอธิบาย</th>
+                    <th class="py-3 px-4 font-semibold text-center">ค่าเริ่มต้น</th>
+                    <th class="py-3 px-4 font-semibold text-right">จัดการ</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-topics-table-body" class="divide-y divide-slate-100 text-sm">
+                  <!-- Populated dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- ==================== MODAL: POST-EVALUATION SUMMARY DOCUMENT PROMPT ==================== -->
+  <div id="post-eval-doc-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl overflow-hidden border border-slate-100">
+      <div class="bg-gradient-to-r from-emerald-600 to-teal-600 p-6 text-white text-center">
+        <div class="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center mx-auto mb-2.5">
+          <i data-lucide="check-circle-2" class="w-7 h-7 text-white"></i>
+        </div>
+        <h3 class="text-lg font-bold">บันทึกผลการประเมินเรียบร้อยแล้ว!</h3>
+        <p class="text-emerald-100 text-xs mt-1">ต้องการออกรายงานสรุปผลการประเมินเป็นเอกสารทันทีหรือไม่?</p>
+      </div>
+      <div class="p-6 space-y-4">
+        <div id="post-eval-summary-box" class="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-xs space-y-1.5">
+          <!-- Populated dynamically -->
+        </div>
+
+        <div class="grid grid-cols-1 gap-2.5">
+          <button type="button" id="btn-post-eval-print-pdf" class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition">
+            <i data-lucide="printer" class="w-4 h-4"></i>
+            พิมพ์ / บันทึกเป็นเอกสาร PDF (ใบสรุปผลรอบนี้)
+          </button>
+          <button type="button" id="btn-post-eval-download-word" class="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition">
+            <i data-lucide="file-down" class="w-4 h-4"></i>
+            ดาวน์โหลดเป็นไฟล์เอกสาร Word (.doc)
+          </button>
+          <button type="button" id="btn-close-post-eval-modal" class="w-full py-2 px-4 rounded-xl text-slate-500 hover:bg-slate-100 text-xs font-semibold transition">
+            ปิดหน้าต่างและดูกราฟสรุปผล
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: RESET EVALUATIONS CONFIRMATION ==================== -->
+  <div id="reset-eval-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
+      <div class="p-5 border-b border-red-100 bg-red-50 flex items-center justify-between">
+        <h3 class="font-bold text-red-900 flex items-center gap-2">
+          <i data-lucide="alert-triangle" class="w-5 h-5 text-red-600"></i>
+          ยืนยันการล้างผลการประเมินทั้งหมด
+        </h3>
+        <button id="close-reset-eval-modal" class="text-red-400 hover:text-red-700">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="reset-eval-form" class="p-6 space-y-4">
+        <p class="text-xs text-slate-600 leading-relaxed">
+          การดำเนินการนี้จะลบข้อมูลคะแนนประเมินทั้งหมดออกจากหน้าสรุปผลและกราฟ (หัวข้อประเมินและประวัติ Audit Log จะยังคงอยู่)
+        </p>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">เหตุผลในการล้างข้อมูล</label>
+          <input type="text" id="reset-eval-reason" placeholder="เช่น ปิดรอบการประเมินไตรมาสที่ 1" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-red-500 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">พิมพ์คำว่า <code id="reset-eval-confirm-word" class="bg-red-100 text-red-700 px-1.5 py-0.5 rounded font-bold">RESET</code> เพื่อยืนยัน <span class="text-red-500">*</span></label>
+          <input type="text" id="reset-eval-confirm-input" required placeholder="RESET" class="w-full px-3.5 py-2 border border-red-200 rounded-xl text-sm font-mono uppercase focus:ring-2 focus:ring-red-500 outline-none" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="cancel-reset-eval-modal" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-xl">ยกเลิก</button>
+          <button type="submit" class="px-4 py-2 text-sm bg-red-600 hover:bg-red-700 text-white font-semibold rounded-xl">ยืนยันล้างผลการประเมิน</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: EDIT TOPIC (ADMIN) ==================== -->
+  <div id="edit-topic-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
+      <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-purple-50/60">
+        <h3 class="font-bold text-slate-800 flex items-center gap-2">
+          <i data-lucide="edit-3" class="w-4 h-4 text-purple-600"></i>
+          แก้ไขหัวข้อประเมิน
+        </h3>
+        <button id="close-edit-topic-modal" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="edit-topic-form" class="p-6 space-y-4">
+        <input type="hidden" id="edit-topic-id" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อหัวข้อประเมิน <span class="text-red-500">*</span></label>
+          <input type="text" id="edit-topic-label" required class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-purple-500 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">คำอธิบายรายละเอียด</label>
+          <textarea id="edit-topic-desc" rows="3" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-purple-500 outline-none"></textarea>
+        </div>
+        <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+          <input type="checkbox" id="edit-topic-selected" class="w-4 h-4 text-purple-600 rounded border-slate-300" />
+          ติ๊กเลือกหัวข้อนี้เป็นค่าเริ่มต้น
+        </label>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="cancel-edit-topic-modal" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-xl">ยกเลิก</button>
+          <button type="submit" class="px-4 py-2 text-sm bg-purple-600 hover:bg-purple-700 text-white font-semibold rounded-xl">บันทึกการแก้ไข</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: LOG DETAIL ==================== -->
+  <div id="log-detail-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden animate-fade-in">
+      <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <h3 class="font-bold text-slate-800 flex items-center gap-2">
+          <i data-lucide="file-text" class="w-5 h-5 text-blue-600"></i>
+          รายละเอียดบันทึก (Log Detail)
+        </h3>
+        <button id="close-log-modal" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="log-modal-content" class="p-6 space-y-4 max-h-[75vh] overflow-y-auto text-sm">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: EDIT PROFILE ==================== -->
+  <div id="profile-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
+      <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="font-bold text-slate-800">แก้ไขข้อมูลผู้ใช้งาน</h3>
+        <button id="close-profile-modal" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="edit-profile-form" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อ - นามสกุล</label>
+          <input type="text" id="edit-fullname" required class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">ตำแหน่ง / แผนก</label>
+          <input type="text" id="edit-department" required class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="cancel-profile-modal" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-xl">ยกเลิก</button>
+          <button type="submit" class="px-4 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl">บันทึกการเปลี่ยนแปลง</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== FRONTEND APP LOGIC ==================== -->
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

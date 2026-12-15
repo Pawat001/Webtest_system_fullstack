@@ -1,0 +1,117 @@
+body {
+  font-family: 'Prompt', sans-serif;
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(196, 181, 253, 0.22), transparent 34rem),
+    radial-gradient(ellipse at 92% 18%, rgba(221, 214, 254, 0.24), transparent 30rem),
+    linear-gradient(135deg, #faf9ff 0%, #f5f3ff 48%, #faf8ff 100%);
+  background-attachment: fixed;
+}
+
+.rmutp-login-bg {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 52%, #faf5ff 100%);
+}
+
+.rmutp-login-bg::before,
+.rmutp-login-bg::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  pointer-events: none;
+}
+
+.rmutp-login-bg::before {
+  z-index: 0;
+  background:
+    radial-gradient(ellipse at 12% 18%, rgba(167, 139, 250, 0.3), transparent 27%),
+    radial-gradient(ellipse at 88% 82%, rgba(196, 181, 253, 0.34), transparent 30%),
+    radial-gradient(ellipse at 78% 12%, rgba(255, 255, 255, 0.8), transparent 24%);
+}
+
+.rmutp-login-bg::after {
+  z-index: 0;
+  background-image: radial-gradient(rgba(91, 33, 182, 0.13) 1px, transparent 1px);
+  background-size: 24px 24px;
+  opacity: 0.45;
+  mask-image: linear-gradient(135deg, transparent 8%, #000 48%, transparent 92%);
+}
+
+.rmutp-login-bg > * {
+  position: relative;
+  z-index: 1;
+}
+
+.rmutp-login-bg {
+  position: relative; /* ป้องกันโลโก้ลอยหลุดกรอบ */
+}
+
+.rmutp-login-bg > .rmutp-watermark {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  width: clamp(210px, 30vw, 350px);
+  transform: translateY(-50%);
+  opacity: 0.30;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+  user-select: none;
+}
+
+.rmutp-login-bg > .rmutp-watermark.left {
+  left: clamp(1rem, 9vw, 8rem);
+}
+
+.rmutp-login-bg > .rmutp-watermark.right {
+  right: clamp(1rem, 9vw, 8rem);
+}
+
+
+@media (max-width: 640px) {
+  .rmutp-login-bg > .rmutp-watermark {
+    top: auto;
+    right: -2rem;
+    bottom: 0;
+    transform: none;
+    opacity: 0.08;
+  }
+}
+
+.star-btn {
+  transition: transform 0.15s ease, color 0.15s ease;
+}
+
+.star-btn:hover {
+  transform: scale(1.12);
+}
+
+.tab-active {
+  border-bottom: 3px solid #6d28d9;
+  color: #5b21b6;
+  font-weight: 600;
+}
+
+.role-btn-active {
+  background-color: #ffffff;
+  color: #5b21b6;
+  box-shadow: 0 1px 3px rgba(76, 29, 149, 0.16);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #c4b5fd;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #8b5cf6;
+}

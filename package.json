@@ -1,0 +1,16 @@
+{
+  "name": "evaluation-audit-fullstack-rbac",
+  "version": "2.3.0",
+  "description": "Evaluation & Audit Log System with User/Admin Roles, Topic Approval Workflow, Evaluation Reset, and Document Report Export",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "cloudflare": "^7.5.0",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "tunnel": "^0.0.6"
+  }
+}

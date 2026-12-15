@@ -347,6 +347,46 @@ function updateUserAccount(
   return { user: toPublicUser(user), log };
 }
 
+function deleteUserAccount(uid, actor, reqMeta) {
+  if (!actor || actor.role !== 'admin') throw createError(403, 'เฉพาะผู้ดูแลระบบเท่านั้นที่จัดการบัญชีได้');
+
+  const db = store.readStore();
+  const user = db.users.find(candidate => candidate.uid === uid);
+  if (!user) throw createError(404, 'ไม่พบข้อมูลบัญชีผู้ใช้');
+  if (uid === actor.uid) throw createError(400, 'ไม่สามารถลบบัญชีที่กำลังใช้งานได้');
+
+  const hasAnotherActiveAdmin = db.users.some(
+    candidate => candidate.uid !== uid && candidate.role === 'admin' && candidate.isActive !== false
+  );
+  if (
+    rules.accounts.protectLastActiveAdmin &&
+    user.role === 'admin' &&
+    user.isActive !== false &&
+    !hasAnotherActiveAdmin
+  ) {
+    throw createError(400, 'ต้องมีบัญชีผู้ดูแลระบบที่ใช้งานได้อย่างน้อย 1 บัญชี');
+  }
+
+  db.users = db.users.filter(candidate => candidate.uid !== uid);
+  db.sessions = (db.sessions || []).filter(session => session.uid !== uid);
+
+  const log = buildAuditLog({
+    actor,
+    actionType: 'ADMIN_DELETE_USER',
+    actionLabel: `ลบบัญชีผู้ใช้ ${user.email || user.fullName}`,
+    details: {
+      userUid: user.uid,
+      email: user.email || '',
+      fullName: user.fullName || '',
+      role: user.role === 'admin' ? 'admin' : 'user'
+    },
+    reqMeta
+  });
+  db.audit_logs.unshift(log);
+  store.writeStore(db);
+  return { success: true, deletedUid: uid, log };
+}
+
 function updateUserProfile(uid, { fullName, department } = {}, actor, reqMeta) {
   const cleanName = typeof fullName === 'string' ? fullName.trim() : '';
   const cleanDept = typeof department === 'string' ? department.trim() : '';
@@ -782,6 +822,7 @@ module.exports = {
   listUserAccounts,
   createUserAccount,
   updateUserAccount,
+  deleteUserAccount,
   updateUserProfile,
   getTopics,
   createTopic,

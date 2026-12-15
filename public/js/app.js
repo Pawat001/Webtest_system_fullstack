@@ -969,9 +969,14 @@ function renderAdminUsersTable() {
       </td>
       <td class="py-3 px-4 text-right whitespace-nowrap">
         <button type="button" class="btn-edit-admin-user px-2.5 py-1.5 rounded-lg text-xs font-medium text-violet-700 bg-violet-50 hover:bg-violet-100 border border-violet-200 transition">แก้ไข</button>
+        ${user.uid === userProfile.uid ? '' : '<button type="button" class="btn-delete-admin-user ml-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 transition">ลบ</button>'}
       </td>
     `;
     row.querySelector('.btn-edit-admin-user').addEventListener('click', () => openAdminUserForm(user));
+    const deleteButton = row.querySelector('.btn-delete-admin-user');
+    if (deleteButton) {
+      deleteButton.addEventListener('click', () => handleDeleteUser(user));
+    }
     tbody.appendChild(row);
   });
 }
@@ -980,6 +985,29 @@ async function loadAdminUsers() {
   const result = await apiRequest('/users');
   adminUsers = result.users || [];
   renderAdminUsersTable();
+}
+
+async function handleDeleteUser(user) {
+  if (!isAdmin() || user.uid === userProfile.uid) return;
+  const confirmed = window.confirm(
+    `ยืนยันการลบบัญชี "${user.fullName}" (${user.email || 'ไม่มีอีเมล'}) ใช่หรือไม่?\n\nบัญชีและ session จะถูกลบถาวร แต่ประวัติการประเมินและ Audit Log จะยังคงอยู่`
+  );
+  if (!confirmed) return;
+
+  try {
+    showLoading('กำลังลบบัญชีผู้ใช้...');
+    await apiRequest(`/users/${encodeURIComponent(user.uid)}/account`, { method: 'DELETE' });
+    if (document.getElementById('admin-user-uid').value === user.uid) {
+      resetAdminUserForm();
+    }
+    await loadAdminUsers();
+    await refreshData();
+    showToast(`ลบบัญชี "${user.fullName}" เรียบร้อยแล้ว`);
+  } catch (error) {
+    showToast(error.message, 'error');
+  } finally {
+    hideLoading();
+  }
 }
 
 document.getElementById('admin-user-form').addEventListener('submit', async event => {

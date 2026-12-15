@@ -15,6 +15,7 @@ router.post('/auth/logout', requireAuth, controller.logout);
 router.get('/users', requireAdmin, controller.listUsers);
 router.post('/users', requireAdmin, controller.createUser);
 router.put('/users/:uid/account', requireAdmin, controller.updateUserAccount);
+router.delete('/users/:uid/account', requireAdmin, controller.deleteUserAccount);
 router.put('/users/:uid', requireAuth, controller.updateProfile);
 
 // Topics (Admin เพิ่ม/แก้ไข/ลบตรงได้)

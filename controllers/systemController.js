@@ -76,6 +76,14 @@ function updateUserAccount(req, res, next) {
   }
 }
 
+function deleteUserAccount(req, res, next) {
+  try {
+    res.json(systemService.deleteUserAccount(req.params.uid, req.currentUser, extractReqMeta(req)));
+  } catch (err) {
+    next(err);
+  }
+}
+
 function updateProfile(req, res, next) {
   try {
     const result = systemService.updateUserProfile(req.params.uid, req.body || {}, req.currentUser, extractReqMeta(req));
@@ -189,6 +197,7 @@ module.exports = {
   listUsers,
   createUser,
   updateUserAccount,
+  deleteUserAccount,
   updateProfile,
   listTopics,
   addTopic,

@@ -1,5 +1,15 @@
 require('dotenv').config();
 const path = require('path');
+const fs = require('fs');
+
+const legacyJsonDbPath = path.resolve(process.cwd(), 'data', 'database.json');
+const backendJsonDbPath = path.resolve(__dirname, '..', 'data', 'database.json');
+const configuredJsonDbPath = process.env.JSON_DB_PATH
+  ? path.resolve(process.cwd(), process.env.JSON_DB_PATH)
+  : null;
+// Keep the old default .env path working after moving the store under backend/.
+const configuredPathIsLegacyDefault = configuredJsonDbPath &&
+  path.relative(configuredJsonDbPath, legacyJsonDbPath) === '';
 
 const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
@@ -9,9 +19,10 @@ const env = {
   bootstrapAdminPassword: process.env.BOOTSTRAP_ADMIN_PASSWORD || '',
   bootstrapAdminName: process.env.BOOTSTRAP_ADMIN_NAME || 'ผู้ดูแลระบบ',
   bootstrapAdminDepartment: process.env.BOOTSTRAP_ADMIN_DEPARTMENT || 'ผู้ดูแลระบบ',
-  jsonDbPath: process.env.JSON_DB_PATH
-    ? path.resolve(process.cwd(), process.env.JSON_DB_PATH)
-    : path.resolve(process.cwd(), 'data', 'database.json'),
+  jsonDbPath: configuredJsonDbPath &&
+    (!configuredPathIsLegacyDefault || fs.existsSync(configuredJsonDbPath))
+    ? configuredJsonDbPath
+    : backendJsonDbPath,
   sql: {
     host: process.env.DB_HOST || '127.0.0.1',
     port: Number(process.env.DB_PORT) || 3306,

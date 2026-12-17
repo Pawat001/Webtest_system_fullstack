@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const env = require('../config/env');
 const rules = require('../config/rules');
 const store = require('../repositories/jsonStore');
+const notificationService = require('./notificationService');
 
 function createId(prefix = '') {
   const raw = typeof crypto.randomUUID === 'function'
@@ -518,6 +519,15 @@ function requestNewTopic({ label, desc }, actor, reqMeta) {
   db.audit_logs.unshift(log);
 
   store.writeStore(db);
+
+  // แจ้งเตือน Admin แบบเรียลไทม์ (SSE) เมื่อมีคำขอเพิ่มหัวข้อใหม่
+  notificationService.broadcast({
+    type: 'topic_request.submitted',
+    message: `${actor.fullName} เสนอขอเพิ่มหัวข้อประเมิน: "${cleanLabel}"`,
+    pendingEvaluationForms: (db.evaluation_forms || []).filter(f => f.status === 'submitted').length,
+    pendingTopicRequests: (db.topic_requests || []).filter(r => r.status === 'pending').length
+  });
+
   return { request: requestItem };
 }
 
@@ -815,6 +825,8 @@ function recordReportExport({ reportScope, format, targetId }, actor, reqMeta) {
 }
 
 module.exports = {
+  createId,
+  buildAuditLog,
   ensureBootstrapAdminAccount,
   getPublicSystemRules,
   loginUser,

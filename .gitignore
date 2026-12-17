@@ -1,5 +1,7 @@
 node_modules/
 .env
 data/database.json
+backend/data/database.json
+backend/uploads/
 *.log
 .DS_Store

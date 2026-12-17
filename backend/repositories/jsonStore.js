@@ -53,7 +53,7 @@ function ensureDatabaseFile() {
   if (!fs.existsSync(env.jsonDbPath)) {
     const seed = {
       meta: {
-        schemaVersion: '2.3.0',
+        schemaVersion: '3.0.0',
         driver: 'json',
         createdAt: Date.now()
       },
@@ -62,6 +62,10 @@ function ensureDatabaseFile() {
       topics: DEFAULT_TOPICS,
       topic_requests: [],
       evaluations: [],
+      evaluation_forms: [],
+      evaluation_development_plans: [],
+      evaluation_documents: [],
+      evaluation_work_images: [],
       audit_logs: []
     };
     fs.writeFileSync(env.jsonDbPath, JSON.stringify(seed, null, 2), 'utf8');
@@ -75,12 +79,18 @@ function readStore() {
   const raw = fs.readFileSync(env.jsonDbPath, 'utf8');
   const parsed = JSON.parse(raw);
   return {
-    meta: parsed.meta || { schemaVersion: '2.3.0', driver: 'json' },
+    meta: parsed.meta || { schemaVersion: '3.0.0', driver: 'json' },
     users: Array.isArray(parsed.users) ? parsed.users : [],
     sessions: Array.isArray(parsed.sessions) ? parsed.sessions : [],
     topics: Array.isArray(parsed.topics) ? parsed.topics : DEFAULT_TOPICS,
     topic_requests: Array.isArray(parsed.topic_requests) ? parsed.topic_requests : [],
     evaluations: Array.isArray(parsed.evaluations) ? parsed.evaluations : [],
+    evaluation_forms: Array.isArray(parsed.evaluation_forms) ? parsed.evaluation_forms : [],
+    evaluation_development_plans: Array.isArray(parsed.evaluation_development_plans)
+      ? parsed.evaluation_development_plans
+      : [],
+    evaluation_documents: Array.isArray(parsed.evaluation_documents) ? parsed.evaluation_documents : [],
+    evaluation_work_images: Array.isArray(parsed.evaluation_work_images) ? parsed.evaluation_work_images : [],
     audit_logs: Array.isArray(parsed.audit_logs) ? parsed.audit_logs : []
   };
 }

@@ -1,5 +1,11 @@
 import { apiRequest } from './apiClient.js';
 import {
+  initEvaluationFormForm3,
+  openForm3Tab,
+  startForm3Notifications,
+  stopForm3Notifications
+} from './evaluationForm.js';
+import {
   buildOverallReportHtml,
   buildSingleEvaluationReportHtml,
   printHtmlDocument,
@@ -217,6 +223,7 @@ document.getElementById('btn-logout').addEventListener('click', async () => {
   } catch (err) {
     console.error(err);
   } finally {
+    stopForm3Notifications();
     sessionStorage.removeItem('active_user');
     sessionStorage.removeItem('active_session_token');
     userProfile = { uid: '', fullName: '', department: '', role: 'user', email: '', photoURL: '' };
@@ -257,6 +264,7 @@ window.addEventListener('DOMContentLoaded', async () => {
 });
 
 window.addEventListener('auth-expired', () => {
+  stopForm3Notifications();
   sessionStorage.removeItem('active_user');
   sessionStorage.removeItem('active_session_token');
   userProfile = { uid: '', fullName: '', department: '', role: 'user', email: '', photoURL: '' };
@@ -275,6 +283,7 @@ async function enterAppShell() {
   renderScoringForm();
   renderAdminTopicsTable();
   await refreshData();
+  startForm3Notifications();
   if (window.lucide) lucide.createIcons();
 }
 
@@ -1214,6 +1223,37 @@ async function refreshData() {
   if (window.lucide) lucide.createIcons();
 }
 
+// รีเฟรชเฉพาะคิวของ Admin (คำขอเพิ่มหัวข้อ + audit log) เมื่อมีสัญญาณ SSE
+// โดยไม่แตะฟอร์มแบบที่ ๓ ที่ Admin กำลังกรอก และไม่รีโหลดทั้งหน้า
+async function refreshAdminQueues() {
+  if (!isAdmin()) return;
+  try {
+    const data = await apiRequest('/data');
+    topicRequests = data.topic_requests || [];
+    allLogs = data.audit_logs || [];
+    pendingRequestCount = Number(data.pending_request_count) || 0;
+    document.getElementById('log-badge').textContent = allLogs.length;
+    updateAdminNotificationsUI();
+    renderAdminRequestsTable();
+    renderLogsTable();
+  } catch (_) {
+    /* เป็นการรีเฟรชเบื้องหลัง: ถ้าล้มเหลวให้เงียบไว้ ไม่รบกวนผู้ใช้ */
+  }
+}
+
+// callback รับสัญญาณเรียลไทม์จาก evaluationForm.js (SSE hub)
+function handleAdminRealtimeNotification(payload) {
+  if (!isAdmin() || !payload) return;
+  if (payload.type === 'snapshot') {
+    if (typeof payload.pendingTopicRequests === 'number') {
+      pendingRequestCount = payload.pendingTopicRequests;
+      updateAdminNotificationsUI();
+    }
+    return;
+  }
+  refreshAdminQueues();
+}
+
 function renderSummaryDashboard() {
   const totalSubs = allEvaluations.length;
   document.getElementById('stat-total-submissions').textContent = totalSubs.toLocaleString();
@@ -1531,8 +1571,20 @@ function switchTab(tabName) {
   if (tabName === 'admin') {
     loadAdminUsers().catch(error => showToast(error.message, 'error'));
   }
+  if (tabName === 'form3') {
+    openForm3Tab().catch(error => showToast(error.message, 'error'));
+  }
 }
 
 document.querySelectorAll('.nav-tab').forEach(btn => {
   btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+});
+
+// ผูกโมดูลแบบประเมิน (แบบที่ ๓) เข้ากับ app shell
+initEvaluationFormForm3({
+  showToast,
+  isAdmin,
+  getUserProfile: () => userProfile,
+  getEvaluationRules,
+  onAdminNotification: handleAdminRealtimeNotification
 });

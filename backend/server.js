@@ -10,7 +10,7 @@ const app = express();
 
 app.disable('x-powered-by');
 app.use(express.json({ limit: '1mb' }));
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(path.join(__dirname, '..', 'frontend')));
 
 app.use('/api', apiRoutes);
 app.use(notFoundHandler);

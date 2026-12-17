@@ -1,5 +1,6 @@
 const express = require('express');
 const controller = require('../controllers/systemController');
+const evaluationFormRoutes = require('./evaluationFormRoutes');
 const { attachCurrentUser, requireAuth, requireAdmin } = require('../middleware/authMiddleware');
 
 const router = express.Router();
@@ -34,5 +35,8 @@ router.get('/data', requireAuth, controller.getData);
 router.post('/evaluations', requireAuth, controller.createEvaluation);
 router.delete('/evaluations', requireAdmin, controller.resetEvaluations);
 router.post('/reports/export-log', requireAuth, controller.logReportExport);
+
+// แบบประเมินผลการปฏิบัติราชการ (แบบที่ ๓) + ไฟล์แนบ + SSE แจ้งเตือน Admin
+router.use(evaluationFormRoutes);
 
 module.exports = router;
